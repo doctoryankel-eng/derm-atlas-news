@@ -17,7 +17,7 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,8 +28,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: python3 bot/send_draft.py
-      - name: Ожидание нажатия кнопки (до 60 минут)
+      - name: Ожидание нажатия кнопки (до 5,5 часа)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 bot/poll.py --wait 3600
+        run: python3 bot/poll.py --wait 19800
