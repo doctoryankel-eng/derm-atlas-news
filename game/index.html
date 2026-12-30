@@ -2327,7 +2327,7 @@ async function beforePlay(go){
  if(n.length<2){$('nmnote').textContent='Имя должно быть не короче двух букв';return;}
  $('nmnote').textContent='Проверяем имя...';
  const r=await ensureReg(n);
- if(r==='ok'||r==='offline'){if(r==='offline') $('nmnote').textContent='';go();syncNow(true);}
+ if(r==='ok'||r==='offline'||r==='limit'){if(r!=='ok') $('nmnote').textContent='';go();syncNow(true);}
  else if(r==='taken') $('nmnote').textContent='Имя «'+n+'» уже занято другим врачом. Выберите другое';
  else if(r==='badname') $('nmnote').textContent='Только буквы, цифры, пробел, точка, дефис, от 2 до 16 знаков';
  else $('nmnote').textContent='Не получилось сохранить имя, попробуйте ещё раз';
@@ -2362,7 +2362,7 @@ function renderRate(){
 function showPlayer(id){
  const r=RATE.rows.find(q=>q.id===id);if(!r) return;const st=r.stats||{};
  const rows=RATE.rows.slice().sort((a,b)=>b.xp_total-a.xp_total);const pl=rows.findIndex(q=>q.id===id)+1;
- const cells=[['Место по опыту',pl],['Уровень',r.lvl],['Опыт всего',r.xp_total],['Вылечено высыпаний',st.kills|0],['Побеждено боссов',st.boss|0],['Найдено комбо',(st.combos|0)+' из 3'],['Глав сюжета',(st.ch|0)+', звёзд '+(st.stars|0)],['Оборудование',st.eq|0],['Посевов собрано',st.cult|0],['Кремов сварено',st.brewed|0],['Урожаев',st.harvest|0],['Улучшений кабинета',st.up|0],['Клинические ситуации',(st.em|0)+' ★'],['Ординаторов',(st.team|0)+(st.teamMax?' (макс. ур. '+st.teamMax+')':'')],['Серия обходов',(st.streak|0)+' дн.'],['Время в игре',hrs(st.sec)],['В игре с',new Date(r.created_at).toLocaleDateString('ru-RU')],['Был в игре',ago(r.last_seen)]];
+ const cells=[['Место по опыту',pl],['Уровень',r.lvl],['Опыт всего',r.xp_total],['Вылечено высыпаний',st.kills|0],['Побеждено боссов',st.boss|0],['Найдено комбо',(st.combos|0)+' из 3'],['Глав сюжета',(st.ch|0)+', звёзд '+(st.stars|0)],['Оборудование',st.eq|0],['Посевов собрано',st.cult|0],['Кремов сварено',st.brewed|0],['Урожаев',st.harvest|0],['Улучшений кабинета',st.up|0],['Клинические ситуации',(st.em|0)+' ★'],['Ординаторов',(st.team|0)+(st.teamMax?' (макс. ур. '+st.teamMax+')':'')],['Серия обходов',(st.streak|0)+' дн.']];
  $('rlist').style.display='none';const pr=$('rprof');pr.style.display='block';
  pr.innerHTML='<div class="rph"><canvas id="rpc" width="120" height="140"></canvas><div><div class="serif" style="font-size:20px;color:var(--gold)">'+esc(r.name)+'</div><div style="color:var(--muted);font-size:13px">'+esc(r.title||'')+' · уровень '+r.lvl+'</div></div></div><div class="rgrid">'+cells.map(c=>'<div><small>'+c[0]+'</small><b>'+esc(c[1])+'</b></div>').join('')+'</div><button class="big sec" id="rback">← К рейтингу</button>';
  const c=$('rpc').getContext('2d');c.save();c.translate(60,128);c.scale(1.15,1.15);drawHero(c,0,0,{gender:r.gender==='girl'?'girl':'boy',age:r.age==='teen'?'teen':'adult',dir:1,walk:0,moving:false,t:1,hurt:0,lvl:tierOf(r.lvl),grow:1,wd:(r.stats||{}).wd||null});c.restore();
@@ -2410,7 +2410,8 @@ async function openAdmin(){
  const ov=$('adm');ov.classList.add('on');const box=$('admbody');
  if(!netOn()){box.innerHTML='<div class="cabhint">Сервер рейтинга пока не подключён.</div>';return;}
  box.innerHTML='Загрузка...';
- let rows=[];try{rows=await board('select=*&order=last_seen.desc&limit=1000');}catch(_){box.innerHTML='Нет связи с сервером';return;}
+ let rows=null;try{rows=await rpc('dq_admin',{p_id:PROF.id,p_secret:PROF.secret});}catch(_){box.innerHTML='Нет связи с сервером';return;}
+ if(!Array.isArray(rows)){box.innerHTML='<div class="cabhint">Статистика открыта только главному врачу. Откройте её на устройстве, где создан его персонаж, или перенесите персонажа по коду в разделе «Рейтинг».</div>';return;}
  const now=Date.now(),day=864e5;const act1=rows.filter(r=>now-new Date(r.last_seen)<day).length,act7=rows.filter(r=>now-new Date(r.last_seen)<7*day).length;
  const new7=rows.filter(r=>now-new Date(r.created_at)<7*day).length;let sec=0;rows.forEach(r=>sec+=((r.stats||{}).sec|0));
  const cols=[['Имя',r=>r.name],['Ур.',r=>r.lvl],['Опыт',r=>r.xp_total],['Пациенты',r=>(r.stats||{}).kills|0],['Боссы',r=>(r.stats||{}).boss|0],['Звёзды',r=>(r.stats||{}).stars|0],['Посевы',r=>(r.stats||{}).cult|0],['Кремы',r=>(r.stats||{}).brewed|0],['Серия',r=>(r.stats||{}).streak|0],['Ордин.',r=>(r.stats||{}).team|0],['Входы',r=>(r.stats||{}).sessions|0],['Время',r=>(r.stats||{}).sec|0],['Устройство',r=>(r.stats||{}).plat||''],['С нами с',r=>r.created_at],['Был',r=>r.last_seen]];
