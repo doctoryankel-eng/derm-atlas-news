@@ -1,1 +1,8 @@
-dist/\ntilda_out/\n__pycache__/\n
+dist/
+tilda_out/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pem
+*.key
